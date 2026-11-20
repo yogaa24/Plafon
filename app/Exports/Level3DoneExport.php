@@ -148,7 +148,7 @@ class Level3DoneExport implements FromCollection, WithHeadings, WithMapping, Wit
             
             if (is_array($paths)) {
                 foreach ($paths as $path) {
-                    $lampiranUrls[] = 'https://plafon.kiu.co.id/' . ltrim($path, '/');
+                    $lampiranUrls[] = url(ltrim($path, '/'));
                 }
             }
         }
