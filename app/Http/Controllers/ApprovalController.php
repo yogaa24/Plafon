@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Customer;
 use Illuminate\Http\Request;
 use App\Exports\Level3DoneExport;
+use App\Exports\Level3MultiSheetExport;
 use App\Exports\RekapScExport;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Response;
@@ -538,7 +539,7 @@ class ApprovalController extends Controller
         $filename = 'Pengajuan Plafon' . $targetSuffix . ' ' . date('Y-m-d') . '.xlsx';
     
         return Excel::download(
-            new Level3DoneExport($submissions), 
+            new Level3MultiSheetExport($submissions), 
             $filename
         );
     }

@@ -7,16 +7,25 @@ use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Concerns\WithColumnWidths;
+use Maatwebsite\Excel\Concerns\WithTitle;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 
-class Level3DoneExport implements FromCollection, WithHeadings, WithMapping, WithStyles, WithColumnWidths
+class Level3DoneExport implements FromCollection, WithHeadings, WithMapping, WithStyles, WithColumnWidths, WithTitle
 {
     protected $submissions;
+    protected string $sheetTitle;
+    protected int $rowIndex = 0;
     
-    public function __construct($submissions)
+    public function __construct($submissions, string $sheetTitle = 'Pengajuan Plafon')
     {
         $this->submissions = $submissions;
+        $this->sheetTitle = $sheetTitle;
+    }
+
+    public function title(): string
+    {
+        return $this->sheetTitle;
     }
 
     public function collection()
@@ -35,13 +44,13 @@ class Level3DoneExport implements FromCollection, WithHeadings, WithMapping, Wit
             'Nama Kios',
             'Nama Customer',
             'Kota',
+            'Klasifikasi',
             'Status Target',
             'Jenis Pengajuan',
             'Plafon Aktif/Sebelumnya',
             'Plafon Baru',
             'Jumlah Value Faktur',
             'Komitmen Pembayaran',
-            'Jenis Pembayaran',
             'Piutang',
             'Jml Over',
             'Jml OD 30',
@@ -67,8 +76,8 @@ class Level3DoneExport implements FromCollection, WithHeadings, WithMapping, Wit
 
     public function map($submission): array
     {
-        static $index = 0;
-        $index++;
+        $this->rowIndex++;
+        $index = $this->rowIndex;
         
         // Logic berdasarkan jenis pengajuan
         $plafonAktif = 0;
@@ -116,6 +125,17 @@ class Level3DoneExport implements FromCollection, WithHeadings, WithMapping, Wit
             'over' => 'Over',
             default => $paymentType !== '' ? strtoupper($paymentType) : '-',
         };
+
+        // Klasifikasi: Naik/Turun Plafon untuk rubah plafon, Jenis Pembayaran (OD/Over) untuk open plafon
+        if ($submission->plafon_type === 'rubah') {
+            $klasifikasi = match (strtolower(trim((string) $submission->plafon_direction))) {
+                'naik' => 'Naik Plafon',
+                'turun' => 'Turun Plafon',
+                default => '-',
+            };
+        } else {
+            $klasifikasi = $jenisPembayaran;
+        }
         
         // Data OD/Over
         $piutang = 0;
@@ -162,13 +182,13 @@ class Level3DoneExport implements FromCollection, WithHeadings, WithMapping, Wit
             $submission->nama_kios ?? ($submission->customer?->nama_kios ?? '-'),
             $submission->nama ?? ($submission->customer?->nama ?? '-'),
             $submission->customer?->kota ?? '-',
+            $klasifikasi,
             $targetStatus,
             $submission->plafon_type === 'open' ? 'Open Plafon' : 'Rubah Plafon',
             $plafonAktif,
             $plafonBaru,
             $jumlahValueFaktur,
             $komitmenPembayaran,
-            $jenisPembayaran,
             $piutang,
             $jmlOver,
             $jmlOd30,
@@ -257,9 +277,9 @@ class Level3DoneExport implements FromCollection, WithHeadings, WithMapping, Wit
 
         if ($highestRow >= 2) {
             // Number formatting untuk kolom angka:
-            // K: Plafon Aktif/Sebelumnya, L: Plafon Baru, M: Jumlah Value Faktur
+            // L: Plafon Aktif/Sebelumnya, M: Plafon Baru, N: Jumlah Value Faktur
             // P: Piutang, Q: Jml Over, R: Jml OD 30, S: Jml OD 60, T: Jml OD 90
-            $sheet->getStyle("K2:M{$highestRow}")->getNumberFormat()->setFormatCode('#,##0');
+            $sheet->getStyle("L2:N{$highestRow}")->getNumberFormat()->setFormatCode('#,##0');
             $sheet->getStyle("P2:T{$highestRow}")->getNumberFormat()->setFormatCode('#,##0');
 
             // Alignment data
@@ -270,13 +290,13 @@ class Level3DoneExport implements FromCollection, WithHeadings, WithMapping, Wit
             $sheet->getStyle("H2:H{$highestRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             $sheet->getStyle("I2:I{$highestRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             $sheet->getStyle("J2:J{$highestRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-            $sheet->getStyle("O2:O{$highestRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle("K2:K{$highestRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
-            // Styling kolom Status Target (Kolom I)
+            // Styling kolom Status Target (Kolom J)
             for ($row = 2; $row <= $highestRow; $row++) {
-                $targetVal = $sheet->getCell("I{$row}")->getValue();
+                $targetVal = $sheet->getCell("J{$row}")->getValue();
                 if ($targetVal === 'Masuk Target') {
-                    $sheet->getStyle("I{$row}")->applyFromArray([
+                    $sheet->getStyle("J{$row}")->applyFromArray([
                         'font' => [
                             'bold' => true,
                             'color' => ['rgb' => '065F46'], // Dark Green
@@ -287,7 +307,7 @@ class Level3DoneExport implements FromCollection, WithHeadings, WithMapping, Wit
                         ],
                     ]);
                 } elseif ($targetVal === 'Tidak Masuk Target') {
-                    $sheet->getStyle("I{$row}")->applyFromArray([
+                    $sheet->getStyle("J{$row}")->applyFromArray([
                         'font' => [
                             'bold' => true,
                             'color' => ['rgb' => '991B1B'], // Dark Red
@@ -300,9 +320,9 @@ class Level3DoneExport implements FromCollection, WithHeadings, WithMapping, Wit
                 }
             }
 
-            // Wrap text & vertical top untuk kolom Komitmen Pembayaran (Kolom N)
-            $sheet->getStyle("N2:N{$highestRow}")->getAlignment()->setWrapText(true);
-            $sheet->getStyle("N2:N{$highestRow}")->getAlignment()->setVertical(Alignment::VERTICAL_TOP);
+            // Wrap text & vertical top untuk kolom Komitmen Pembayaran (Kolom O)
+            $sheet->getStyle("O2:O{$highestRow}")->getAlignment()->setWrapText(true);
+            $sheet->getStyle("O2:O{$highestRow}")->getAlignment()->setVertical(Alignment::VERTICAL_TOP);
 
             // Kolom catatan approver: AA (L1), AE (L2), AI (L3), AM (L4), AQ (L5), AU (L6)
             $catatanCols = ['AA', 'AE', 'AI', 'AM', 'AQ', 'AU'];
@@ -344,13 +364,13 @@ class Level3DoneExport implements FromCollection, WithHeadings, WithMapping, Wit
             'F' => 25,  // Nama Kios
             'G' => 25,  // Nama Customer
             'H' => 18,  // KOTA
-            'I' => 20,  // Status Target
-            'J' => 18,  // Jenis Pengajuan
-            'K' => 22,  // Plafon Aktif/Sebelumnya
-            'L' => 20,  // Plafon Baru
-            'M' => 20,  // Jumlah Value Faktur
-            'N' => 35,  // Komitmen Pembayaran
-            'O' => 18,  // Jenis Pembayaran
+            'I' => 18,  // Klasifikasi
+            'J' => 20,  // Status Target
+            'K' => 18,  // Jenis Pengajuan
+            'L' => 22,  // Plafon Aktif/Sebelumnya
+            'M' => 20,  // Plafon Baru
+            'N' => 20,  // Jumlah Value Faktur
+            'O' => 35,  // Komitmen Pembayaran
             'P' => 18,  // Piutang
             'Q' => 18,  // Jml Over
             'R' => 16,  // Jml OD 30
