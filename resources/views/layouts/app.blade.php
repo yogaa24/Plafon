@@ -313,6 +313,7 @@
     </script>
     @endif
 
+    @if(Auth::user()?->role !== 'approver2')
     <!-- Session Timeout Warning Modal (15 Menit) -->
     <div id="sessionTimeoutModal" class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 backdrop-blur-sm hidden" role="dialog" aria-modal="true">
         <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4 p-6 border border-gray-100 transform transition-all">
@@ -340,10 +341,12 @@
             </div>
         </div>
     </div>
+    @endif
 
     <!-- Session Timeout Manager -->
     <script>
         (function () {
+            const DISABLE_SESSION_TIMEOUT = @json(Auth::user()?->role === 'approver2');
             const SESSION_TIMEOUT_MS = 15 * 60 * 1000; // 15 menit
             const WARNING_TIME_MS = 60 * 1000;         // 60 detik sebelum berakhir
             const PING_INTERVAL_MS = 4 * 60 * 1000;    // Ping server jika aktif > 4 menit agar sesi tetap valid
@@ -482,7 +485,12 @@
                 return (Date.now() - lastActivityTime) < (2 * 60 * 1000); // Dianggap aktif jika ada aktivitas dalam 2 menit terakhir
             };
 
-            checkIntervalTimer = setInterval(checkSession, 1000);
+            if (DISABLE_SESSION_TIMEOUT) {
+                // Khusus approver level 2: tetap jaga sesi server tetap aktif tanpa batas waktu 15 menit
+                setInterval(pingServer, PING_INTERVAL_MS);
+            } else {
+                checkIntervalTimer = setInterval(checkSession, 1000);
+            }
         })();
     </script>
 </body>

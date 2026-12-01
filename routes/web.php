@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::get('/sso/open-plafon', [AuthController::class, 'ssoOpenPlafon'])->name('sso.open-plafon');
+Route::get('/sso/dashboard', [AuthController::class, 'ssoDashboard'])->name('sso.dashboard');
 
 Route::middleware(['auth'])->group(function () {
 
