@@ -129,12 +129,12 @@ class AuthController extends Controller
      */
     public function ssoDashboard(Request $request)
     {
-        $secret = (string) config('services.sso.secret');
-        $erpUsername = trim((string) $request->query('erp_username', ''));
-        $erpName = trim((string) $request->query('erp_name', ''));
-        $erpJobdesk = strtoupper(trim((string) $request->query('erp_jobdesk', '')));
-        $ts = (int) $request->query('ts', 0);
-        $sig = (string) $request->query('sig', '');
+        $secret = (string) (config('services.portal_sso.client_secret') ?: config('services.sso.secret'));
+        $erpUsername = trim((string) $request->input('erp_username', ''));
+        $erpName = trim((string) $request->input('erp_name', ''));
+        $erpJobdesk = strtoupper(trim((string) $request->input('erp_jobdesk', '')));
+        $ts = (int) $request->input('ts', 0);
+        $sig = (string) $request->input('sig', '');
 
         if ($secret === '' || $erpUsername === '' || $ts <= 0 || $sig === '') {
             return redirect('/login')->withErrors(['email' => 'Parameter SSO tidak lengkap.']);

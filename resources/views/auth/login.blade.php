@@ -77,6 +77,18 @@
                     Login
                 </button>
             </form>
+
+            @if(config('services.portal_sso.enabled'))
+            <div class="mt-6">
+                <div class="relative mb-5">
+                    <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-gray-200"></div></div>
+                    <div class="relative flex justify-center"><span class="bg-white px-3 text-sm text-gray-500">atau</span></div>
+                </div>
+                <a href="{{ route('sso.portal') }}" class="block w-full text-center border border-indigo-600 text-indigo-700 py-3 px-4 rounded-lg font-semibold hover:bg-indigo-50 transition">
+                    Login dengan Portal KARISMA ERP
+                </a>
+            </div>
+            @endif
         </div>
     </div>
 

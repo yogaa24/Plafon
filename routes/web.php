@@ -7,6 +7,7 @@ use App\Http\Controllers\ViewerController;
 use App\Http\Controllers\PiutangManagerController;
 use App\Http\Controllers\DirekturController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\PortalSsoController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -16,6 +17,9 @@ use Illuminate\Support\Facades\Route;
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::get('/sso/portal', [PortalSsoController::class, 'redirectToPortal'])->name('sso.portal');
+Route::get('/sso/login', [PortalSsoController::class, 'redirectToPortal'])->name('sso.login');
+Route::get('/sso/portal/callback', [PortalSsoController::class, 'callback'])->name('sso.portal.callback');
 Route::get('/sso/open-plafon', [AuthController::class, 'ssoOpenPlafon'])->name('sso.open-plafon');
 Route::get('/sso/dashboard', [AuthController::class, 'ssoDashboard'])->name('sso.dashboard');
 

@@ -36,6 +36,18 @@ return [
         'secret' => env('SSO_SECRET_KEY'),
     ],
 
+    'portal_sso' => [
+        'enabled' => (bool) env('PORTAL_SSO_ENABLED', false),
+        'provider' => env('PORTAL_SSO_PROVIDER', 'https://portal.karismaerp.com'),
+        'app_code' => env('PORTAL_SSO_APP_CODE', 'plafon_sales'),
+        'launch_url' => env('PORTAL_SSO_LAUNCH_URL', env('APP_URL', 'https://plafon.karismaerp.com').'/sso/login'),
+        'client_id' => env('PORTAL_SSO_CLIENT_ID', 'plafon_sales'),
+        'client_secret' => env('PORTAL_SSO_CLIENT_SECRET'),
+        'authorize_url' => env('PORTAL_SSO_AUTHORIZE_URL', env('PORTAL_SSO_PROVIDER', 'https://portal.karismaerp.com').'/sso/authorize'),
+        'token_url' => env('PORTAL_SSO_TOKEN_URL', env('PORTAL_SSO_PROVIDER', 'https://portal.karismaerp.com').'/api/sso/token'),
+        'callback_url' => env('PORTAL_SSO_CALLBACK_URL', env('APP_URL', 'https://plafon.karismaerp.com').'/sso/portal/callback'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
